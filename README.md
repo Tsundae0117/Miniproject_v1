@@ -1,173 +1,161 @@
-# Agent-less Windows System Vulnerability & Network Scanner Backend
+win_checks : Windows security-check engine (Chaitra's module)
+Agent-less, read-only Windows checks over WinRM. Academic prototype, authorised lab VMs only.
+Shima: IP + ports  ->  win_checks.run_windows_checks()  ->  host dict (Winnie's contract)  ->  Winnie's db.save_host_result()
+This module never touches the database and never modifies teammates' files. It only imports port_rules.py (for RDP-001) and, in tests, db.py, seed_data.py and import_scan_json.py as read-only reference.
 
-A centralized, agent-less Windows vulnerability and network scanner backend API built with **FastAPI**, **SQLite**, **Nmap**, **pywinrm**, and **Pydantic**.
+Files:
 
-This project provides an automated security assessment pipeline for private Windows networks without requiring any permanent agents or software installed on target machines.
+File
+Purpose
 
----
+win_checks/engine.py
+run_windows_checks() and merge_into_host()
 
-## Key Features
 
-- **Agent-less Architecture**: Remote configuration collection utilizes native Windows Remote Management (**WinRM** / WS-Management via `pywinrm`), executing non-intrusive PowerShell and WMI queries.
-- **Network Discovery & Service Identification**: Scans private IP ranges using **Nmap** (via subprocess) to discover live hosts, open ports, and running services.
-- **Strict Authorization Guardrails**: Scans strictly require explicit operator confirmation (`authorization_confirmed=True`) and are restricted to RFC 1918 private subnets and loopback scopes.
-- **Zero-Credential Storage**: WinRM credentials reside only in ephemeral worker memory during scan execution and are **never** persisted to SQLite or logs.
-- **Rule-Based Vulnerability Evaluation**:
-  - Port exposure rules (`port_rules.py`) evaluate network-level exposure (e.g. SMB 445, RDP 3389, Telnet 23, VNC 5900, RPC 135).
-  - System configuration rules evaluate Windows Firewall state, SMBv1 protocol deprecation, minimum password length, account lockout policies, Guest account status, Windows Update service, and UAC.
-- **Project Severity Ratings**: Assigns project-level severity (`Critical`, `High`, `Medium`, `Low`).
-- **Honest Compliance & Coverage**: In adherence to the project contract, un-evaluated rules are saved as `not_checked` with an explicit reason—never counted as `passed`. Host compliance % is always reported alongside coverage %.
-- **Multi-Format Reporting**: Export reports as structured JSON, tabular CSV, or a self-contained, printable HTML executive summary.
+win_checks/rules.py
+The rule table: evidence -> passed / failed / not_checked / error
 
----
 
-## Directory Structure
 
-```
-backend/
-├── app/
-│   ├── main.py              # FastAPI application, CORS, lifespan bootstrap
-│   ├── config.py            # Environment configuration & path resolutions
-│   ├── bootstrap.py         # DB auto-initialization & rulebook loading
-│   ├── schemas.py           # Pydantic request and response schemas
-│   │
-│   ├── api/                 # REST API endpoints
-│   │   ├── health.py        # GET /api/health
-│   │   ├── scans.py         # POST/GET /api/scans, cancel, logs
-│   │   ├── devices.py       # GET /api/scans/{id}/devices, host details
-│   │   ├── findings.py      # GET /api/scans/{id}/findings (filters)
-│   │   ├── rules.py         # GET /api/rules
-│   │   ├── dashboard.py     # GET /api/dashboard/{summary, topology, trend, repeat-offenders}
-│   │   └── reports.py       # GET /api/scans/{id}/report?format={json,csv,html}
-│   │
-│   └── services/            # Core scanner services
-│       ├── scope_validator.py  # IP / CIDR parsing and authorization validation
-│       ├── nmap_scanner.py     # Nmap process execution, XML parsing, simulation mode
-│       ├── winrm_collector.py  # Agent-less Windows configuration auditing via WinRM
-│       ├── rule_engine.py      # Port and configuration rule evaluation
-│       ├── scan_runner.py      # Background scan orchestrator & cancellation
-│       └── report_builder.py   # Multi-format report generation (JSON/CSV/HTML)
-│
-├── rules/
-│   └── winrm_checks.yaml    # Windows security configuration rules
-│
-├── tests/                   # Pytest test suite
-│   ├── conftest.py
-│   ├── test_health.py
-│   ├── test_scope_validator.py
-│   ├── test_rule_engine.py
-│   ├── test_scans_api.py
-│   ├── test_dashboard_api.py
-│   └── test_reports_api.py
-│
-├── requirements.txt
-├── .env.example
-└── README.md
-```
+win_checks/collectors.py
+WinRMCollector (real, pywinrm + one read-only PowerShell script) and MockCollector(tests)
 
----
 
-## Getting Started
 
-### 1. Prerequisites
-- **Python 3.10+** (tested up to Python 3.13)
-- **Nmap** (Optional for live discovery, recommended; fallback simulation is included for testing)
+run_pipeline.py
+The entry point. Shima's JSON -> WinRM checks -> Winnie's import_scan_json.py -> database. Edits nobody's file
 
-### 2. Virtual Environment Setup
-Open a terminal in the `backend/` folder:
 
-```powershell
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-```
 
-### 3. Environment Configuration (Optional)
-Copy `.env.example` to `.env`:
-```powershell
-copy .env.example .env
-```
+win_checks/cve.py, import_cve_csv.py, cve_rules_template.csv
+Optional CVE rules (see below)
 
-### 4. Running the API Server
-Start the Uvicorn server:
-```powershell
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
 
-Once running:
-- **Interactive OpenAPI Documentation (Swagger UI)**: `http://localhost:8000/docs`
-- **ReDoc UI**: `http://localhost:8000/redoc`
-- **Health Check**: `http://localhost:8000/api/health`
 
----
+tests/
+57 tests + fixtures (6 mock hosts that mirror Winnie's sample story; end-to-end tests use Shima's real scripts)
 
-## API Endpoints Reference
 
-### Health
-- `GET /api/health` - Checks system status, SQLite database connectivity, and Nmap availability.
 
-### Scan Management
-- `POST /api/scans` - Initiates a scan in background. Requires `scope` and `authorization_confirmed=True`.
-- `GET /api/scans` - Lists all scan history (newest first).
-- `GET /api/scans/{scan_id}` - Gets summary metrics for a specific scan.
-- `POST /api/scans/{scan_id}/cancel` - Requests immediate cancellation of an active scan.
-- `GET /api/scans/{scan_id}/log` - Retrieves detailed scan logs and diagnostic events.
+demo.py
+Print results for the mock hosts, or for one real lab VM
 
-### Devices
-- `GET /api/scans/{scan_id}/devices` - Lists examined hosts with compliance %, coverage %, and check status counts.
-- `GET /api/scans/{scan_id}/devices/{ip}` - Detailed inspection of a host (open ports and rule outcomes).
+The call
+from win_checks import run_windows_checks, merge_into_host, WinRMCredentials
 
-### Findings
-- `GET /api/scans/{scan_id}/findings` - Lists all failed checks sorted by severity (worst first).
-  - Query parameters: `?severity=Critical` and/or `?ip=192.168.1.10`.
+win = run_windows_checks(raw_host, WinRMCredentials("labadmin", pw), scaninfo, enabled_rules=enabled)
+# -> {"winrm_status": "ok", "os_name": ..., "os_version": ..., "os_build": ..., "checks": [ ... ]}
+Hook point in Winnie's pipeline (import_scan_json.py, build_host), without editing her file:
+host = import_scan_json.build_host(h, enabled, scaninfo)                       # hers
+merge_into_host(host, run_windows_checks(h, creds, scaninfo, enabled_rules=enabled))   # mine
+db.save_host_result(scan_id, host)                                             # hers
+Pass the raw scanner host h to run_windows_checks (it needs extraports). Pass enabled_rules: the database rejects a result whose rule_id is not in its rulebook.
+Where this lives in the team repo
+NetworkVulnerabilityScanner_miniproject/
+├── database/            Winnie's and Shima's files (db.py, import_scan_json.py, port_rules.py, nmap_to_json.py, ...)
+└── win_checks_module/   this module (sibling folder). It finds ../database by itself; VULNSCAN_DIR overrides.
+Run everything from the repo root:
+python database/nmap_to_json.py win_checks_module/tests/fixtures/nmap_sample.xml 192.168.56.12/32 -o sample.json
+python win_checks_module/run_pipeline.py sample.json --i-have-authorization --db test.db ^
+    --rules-yaml database/rules_sample.yaml --rules-yaml database/rules_nmap_exposure.yaml ^
+    --mock-evidence win_checks_module/tests/fixtures/mock_evidence.json
+python -m unittest discover -s win_checks_module/tests -v
 
-### Rules
-- `GET /api/rules` - Lists all configured rules in the rulebook with default severities, CIS references, and remediations.
+Run the whole pipeline
+set VULNSCAN_DIR=C:\path\to\folder_with_everyones_files
+python discover.py 192.168.56.20/32 -o scan.json            # Shima (or her nmap + nmap_to_json.py)
+python run_pipeline.py scan.json --i-have-authorization --db vulnscan.db ^
+    --rules-yaml rules_sample.yaml --rules-yaml rules_nmap_exposure.yaml --winrm-user labadmin
+The password comes from env WINCHECK_PASS or a prompt, never from the command line. For a Mac demo with no VM add --mock-evidence tests/fixtures/mock_evidence.json. Everything else is passed to Winnie's importer unchanged. How it works: it swaps a wrapper around import_scan_json.build_host() for the run, then restores it. Shima's own save_to_db.py is a simpler second saver and is not used here (it would need a similar 2-line wrapper).
 
-### Dashboard
-- `GET /api/dashboard/summary` - Metrics for summary cards and donut charts (latest or specific scan).
-- `GET /api/dashboard/topology` - Network topology formatted as nodes & edges for `vis-network`.
-- `GET /api/dashboard/trend` - Historical findings trend over time for `Chart.js`.
-- `GET /api/dashboard/repeat-offenders` - Hosts failing identical rules across multiple scans.
+Confirmed against Shima's real scripts: her host entries are ip, alive, alive_reason, ptr, ports[] (port, protocol, state, latency_ms, service_name for Nmap). She writes no extraports or scaninfo, and only alive hosts appear in her file, so a host she cannot find is never passed to this module.
 
-### Reports
-- `GET /api/scans/{scan_id}/report?format=json` - Complete JSON report data.
-- `GET /api/scans/{scan_id}/report?format=csv` - CSV export of findings for spreadsheets.
-- `GET /api/scans/{scan_id}/report?format=html` - Printable executive HTML report.
 
----
 
-## Example Scan Request
 
-```json
-POST /api/scans
-Content-Type: application/json
+CVE rules (optional, hand-written list)
+Checks a host against CVEs you list. Only those; this is not a vulnerability database.
+1. Fill cve_rules.csv (start from cve_rules_template.csv) from OFFICIAL sources (Microsoft Security Update Guide, NVD),
+   in your own words. One row per CVE: cve_id, title, affected_software, fixed_in, cvss_score, severity, description, source_url, remediation. fixed_in is build:revision pairs, e.g. 22631:4602;19045:5247 (the revision is the number after the dot in the build, e.g. 22631.4602). severity is PROJECT severity (Critical/High/Medium/Low), not CVSS.
+2. Run: python win_checks_module/run_pipeline.py scan.json ... --rules-yaml database/rules_sample.yaml --cve-csv cve_rules.csv
+   (needs at least one --rules-yaml). It adds one rule per CVE (rule_id = cve_id, rule_source nvd), fills cve_cache, and links every FAILED CVE result in check_result_cves. Load without scanning: python win_checks_module/import_cve_csv.py cve_rules.csv --db vulnscan.db.
+3. Results: revision >= fixed -> passed; below -> failed; a Windows build not listed in the row -> not_checked
+   (we cannot say another build is safe); unreadable build/revision -> error. Never a false pass.
 
-{
-  "scope": "192.168.1.0/24",
-  "authorization_confirmed": true,
-  "started_by": "sec-admin",
-  "notes": "Weekly Windows workstation compliance audit",
-  "credentials": {
-    "username": "scanner_svc",
-    "password": "SecurePassword123!",
-    "port": 5985,
-    "use_ssl": false,
-    "timeout": 15
-  }
-}
-```
+   
+Try it with the fake data: add --cve-csv win_checks_module/tests/fixtures/cve_rules_example.csv --mock-evidence win_checks_module/tests/fixtures/mock_evidence_cve_demo.json (use a throwaway --db). The entries in tests/fixtures/cve_rules_example.csv are FAKE (CVE-0000-xxxx) and for tests only. Do not load them into the real database. Honest limits: covers only your listed CVEs and builds; a wrong fixed_in number gives wrong findings, so copy it carefully; untested on a real VM.
+Rules (IDs, wording and thresholds from Winnie's rules_sample.yaml / seed_data.py)
 
----
 
-## Running Automated Tests
 
-Run the complete backend test suite:
-```powershell
-pytest tests/
-```
+Rule: 
+Source
+passed when
 
-Run the existing database verification script:
-```powershell
-python ../database/verify.py
-```
+
+
+FW-001
+WinRM Get-NetFirewallProfile
+Domain, Private and Public all On
+
+
+
+SMB-001
+WinRM Get-SmbServerConfiguration
+EnableSMB1Protocol is False
+
+
+
+PWD-001
+WinRM net accounts
+Minimum password length >= 14
+
+LOCK-001
+WinRM net accounts
+Lockout threshold > 0 ("Never" = 0 = failed)
+
+
+
+ACC-001
+WinRM Get-LocalUser (built-in Guest, SID ending -501)
+Guest disabled
+
+
+
+UPD-001
+WinRM Get-Service wuauserv
+StartType is not Disabled
+
+
+
+RDP-001
+Sheema's ports, via Winnie's port_rules.evaluate()
+
+
+
+TCP/3389 not open (works even if WinRM fails)
+
+Status rules
+- Safe -> passed. Unsafe -> failed (no severity sent; the database adds the rule's default).
+- Could not check (no credentials, bad login, WinRM off, host down) -> not_checked + reason. Never a pass.
+- A query that broke or returned junk -> error + reason. Missing data is never a pass.
+- winrm_status is only ever ok, auth_failed, unreachable, not_enabled or unknown (the schema's list).
+- Unreachable host: no checks returned; the database stores all rules as "Host unreachable".
+- No password appears in any output; WinRMCredentials hides it from repr(); errors are redacted.
+
+Run the tests
+pip install -r requirements.txt            # only needed for real WinRM
+set VULNSCAN_DIR=C:\path\to\winnie_files   # Mac/Linux: export VULNSCAN_DIR=/path/to/winnie_files
+python -m unittest discover -s tests -v    # 57 tests; the 31 database/pipeline tests are skipped if the team files are not found
+python demo.py --mock
+
+Testing on a real lab VM (from your Mac)
+1. On the VM, in an admin PowerShell: Enable-PSRemoting -Force (lab only). On Windows 10/11 a host-only network is
+   often classed as Public; if it complains, add -SkipNetworkProfileCheck. Windows Server usually has WinRM on already. Use an administrator account (some queries need admin). Do not weaken WinRM settings; NTLM over 5985 is encrypted by pywinrm. If the password is right but you still get auth_failed, tell me the exact message (a UAC remote-token setting can be the cause).
+2. python demo.py --ip <vm-ip> --ports 5985,445,3389 (login via WINCHECK_USER / WINCHECK_PASS or the prompt).
+
+Honest limits (say these if asked)
+- The real collector is untested against a live Windows VM: it was built and tested with mock evidence only. Failure classification (auth_failed / not_enabled / unreachable) is a best-effort read of pywinrm error messages; confirm it on your VM (wrong password, WinRM stopped, VM off).
+- net accounts is parsed in English and reflects the machine's local policy. Other languages give error, not a pass.
+- Get-LocalUser does not exist on domain controllers, so ACC-001 gives error there.
+- Only the six WinRM rules plus RDP-001. No extra rule IDs.
