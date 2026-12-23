@@ -1,0 +1,90 @@
+erDiagram
+    SCANS ||--o{ HOSTS : "contains"
+    SCANS ||--o{ SCAN_LOG : "records"
+    HOSTS ||--o{ PORTS : "has observations"
+    HOSTS ||--o{ CHECK_RESULTS : "evaluated by"
+    RULES ||--o{ CHECK_RESULTS : "applied as"
+    CHECK_RESULTS ||--o{ CHECK_RESULT_CVES : "may link"
+    CVE_CACHE ||--o{ CHECK_RESULT_CVES : "referenced by"
+
+    SCANS {
+        int id PK
+        text started_at
+        text finished_at
+        text status "running/completed/failed/cancelled"
+        text scope
+        int authorization_confirmed "must be 1"
+        text started_by
+        text notes
+        int is_sample
+    }
+    HOSTS {
+        int id PK
+        int scan_id FK
+        text ip
+        text hostname
+        int is_reachable
+        text os_name
+        text os_version
+        text os_build
+        text winrm_status "ok/auth_failed/unreachable/not_enabled/unknown"
+        text discovery_method
+    }
+    PORTS {
+        int id PK
+        int host_id FK
+        int port
+        text protocol
+        text state "open/closed/filtered"
+        text service_name
+        text service_version
+    }
+    RULES {
+        text rule_id PK
+        text title
+        text description
+        text cis_reference
+        text default_severity "Critical/High/Medium/Low"
+        text check_description
+        text remediation
+        text rule_version
+        int enabled
+    }
+    CHECK_RESULTS {
+        int id PK
+        int host_id FK
+        text rule_id FK
+        text status "passed/failed/not_checked/error"
+        text severity "project severity, set when failed"
+        text observed_value
+        text expected_value
+        text reason_not_checked
+        text checked_at
+    }
+    CVE_CACHE {
+        text cve_id PK
+        real cvss_score
+        text description
+        text affected_software
+        text fetched_at
+    }
+    CHECK_RESULT_CVES {
+        int check_result_id FK
+        text cve_id FK
+    }
+    SCAN_LOG {
+        int id PK
+        int scan_id FK
+        text host_ip
+        text level
+        text message
+        text logged_at
+    }
+
+    %% v2 additions
+    SCANS ||--o| SCAN_SOURCES : "provenance"
+    BENCHMARKS ||--o{ BENCHMARK_RECOMMENDATIONS : has
+    RULES ||--o{ RULE_BENCHMARK_MAP : "implements"
+    BENCHMARK_RECOMMENDATIONS ||--o{ RULE_BENCHMARK_MAP : "covered by"
+    SCANS ||--o{ EVALUATION_GROUND_TRUTH : "known answers"
+    RULES ||--o{ EVALUATION_GROUND_TRUTH : "for rule"

@@ -1,0 +1,2 @@
+host_ip,rule_id,expected,source_note
+127.0.0.1,EXP-SMB-445,present,example row: replace with what you KNOW about your lab

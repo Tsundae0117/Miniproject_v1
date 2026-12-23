@@ -1,0 +1,2 @@
+rec_number,title,section_title,profile_level,assessment_type,check_method,expected_value,remediation_summary,project_severity,notes,rule_id
+EXAMPLE-1,(your own words) Firewall is on for the domain profile,Windows Firewall,L1,Automated,winrm_powershell,Enabled = True,Turn the profile on,High,Replace this example row with real data from your licensed copy,FW-001
