@@ -153,7 +153,7 @@ Testing on a real lab VM (from your Mac)
 1. On the VM, in an admin PowerShell: Enable-PSRemoting -Force (lab only). On Windows 10/11 a host-only network is
    often classed as Public; if it complains, add -SkipNetworkProfileCheck. Windows Server usually has WinRM on already. Use an administrator account (some queries need admin). Do not weaken WinRM settings; NTLM over 5985 is encrypted by pywinrm. If the password is right but you still get auth_failed, tell me the exact message (a UAC remote-token setting can be the cause).
 2. python demo.py --ip <vm-ip> --ports 5985,445,3389 (login via WINCHECK_USER / WINCHECK_PASS or the prompt).
-
+GitHub-Slack integration test.
 Honest limits (say these if asked)
 - The real collector is untested against a live Windows VM: it was built and tested with mock evidence only. Failure classification (auth_failed / not_enabled / unreachable) is a best-effort read of pywinrm error messages; confirm it on your VM (wrong password, WinRM stopped, VM off).
 - net accounts is parsed in English and reflects the machine's local policy. Other languages give error, not a pass.
