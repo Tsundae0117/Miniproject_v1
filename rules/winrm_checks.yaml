@@ -1,0 +1,95 @@
+# Windows Security WinRM Audit Rules
+# Extends and operationalizes rules for agent-less PowerShell collection.
+rules:
+  - rule_id: FW-001
+    title: Windows Firewall enabled on all profiles
+    description: Domain, Private and Public firewall profiles should be enabled.
+    cis_reference: 'CIS Windows Benchmark: 9.1.1 Ensure Windows Firewall is on'
+    default_severity: High
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: (Get-NetFirewallProfile).Enabled'
+    remediation: 'Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "@(Get-NetFirewallProfile | Where-Object { $_.Enabled -ne 1 }).Count"'
+    expected_value: '0'
+    check_type: integer_eq
+
+  - rule_id: SMB-001
+    title: SMBv1 protocol disabled
+    description: SMBv1 is an obsolete and vulnerable protocol prone to network exploits.
+    cis_reference: 'CIS Windows Benchmark: 2.3.11.1 Ensure SMBv1 is disabled'
+    default_severity: High
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: (Get-SmbServerConfiguration).EnableSMB1Protocol'
+    remediation: 'Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { (Get-SmbServerConfiguration).EnableSMB1Protocol } catch { ''False'' }"'
+    expected_value: 'False'
+    check_type: boolean_false
+
+  - rule_id: PWD-001
+    title: Minimum password length is at least 14
+    description: Short passwords are vulnerable to brute force and dictionary attacks.
+    cis_reference: 'CIS Windows Benchmark: 1.1.4 Minimum password length'
+    default_severity: Medium
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: net accounts (Minimum password length)'
+    remediation: 'Set minimum password length to 14 or more in local or group policy.'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "$val = (net accounts | Select-String ''Minimum password length'') -replace ''\D+'',''''; if ($val) { [int]$val } else { 0 }"'
+    expected_value: '>= 14'
+    check_type: integer_gte
+    threshold: 14
+
+  - rule_id: LOCK-001
+    title: Account lockout threshold configured
+    description: A lockout threshold of 0 allows unlimited password guessing attempts.
+    cis_reference: 'CIS Windows Benchmark: 1.2.1 Account lockout threshold'
+    default_severity: Medium
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: net accounts (Lockout threshold)'
+    remediation: 'Set account lockout threshold to 5 or fewer invalid attempts.'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "$val = (net accounts | Select-String ''Lockout threshold'') -replace ''\D+'',''''; if ($val) { [int]$val } else { 0 }"'
+    expected_value: '> 0'
+    check_type: integer_gt
+    threshold: 0
+
+  - rule_id: ACC-001
+    title: Guest account disabled
+    description: The built-in Guest account should be disabled to prevent anonymous access.
+    cis_reference: 'CIS Windows Benchmark: 2.3.1.1 Ensure Accounts: Guest account status is Disabled'
+    default_severity: Low
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: (Get-LocalUser -Name Guest).Enabled'
+    remediation: 'Disable-LocalUser -Name Guest'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { (Get-LocalUser -Name Guest).Enabled } catch { (net user Guest | Select-String ''Account active.*Yes'') -ne $null }"'
+    expected_value: 'False'
+    check_type: boolean_false
+
+  - rule_id: UPD-001
+    title: Windows Update service not disabled
+    description: A disabled Windows Update service prevents essential security patches from installing.
+    cis_reference: 'CIS Windows Benchmark: Windows Update Service (wuauserv)'
+    default_severity: Medium
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: (Get-Service wuauserv).StartType'
+    remediation: 'Set-Service wuauserv -StartupType Manual; Start-Service wuauserv'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { (Get-Service wuauserv).StartType } catch { ''Disabled'' }"'
+    expected_value: 'Manual or Automatic'
+    check_type: not_disabled
+
+  - rule_id: UAC-001
+    title: User Account Control (UAC) enabled
+    description: UAC helps prevent malware from making unauthorized changes to the operating system.
+    cis_reference: 'CIS Windows Benchmark: 2.3.17.2 Ensure UAC is enabled'
+    default_severity: High
+    rule_source: project
+    data_source: winrm
+    check_description: 'WinRM: Registry HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System EnableLUA'
+    remediation: 'Set-ItemProperty -Path HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System -Name EnableLUA -Value 1'
+    command: 'powershell -NoProfile -ExecutionPolicy Bypass -Command "(Get-ItemProperty -Path ''HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'').EnableLUA"'
+    expected_value: '1'
+    check_type: integer_eq

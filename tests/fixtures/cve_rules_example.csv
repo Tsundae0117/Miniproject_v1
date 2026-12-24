@@ -1,0 +1,4 @@
+cve_id,title,affected_software,fixed_in,cvss_score,severity,description,source_url,remediation
+CVE-0000-0001,EXAMPLE fake remote code issue,Windows 11 (EXAMPLE),22631:4602;22621:4602,9.8,Critical,FAKE ENTRY for tests only,https://example.invalid/fake1,Install the latest cumulative update.
+CVE-0000-0002,EXAMPLE fake information leak,Windows 11 (EXAMPLE),22631:3000,5.3,Medium,FAKE ENTRY for tests only,https://example.invalid/fake2,
+CVE-0000-0003,EXAMPLE fake older Windows 10 issue,Windows 10 (EXAMPLE),19045:5247,7.5,High,FAKE ENTRY for tests only,https://example.invalid/fake3,

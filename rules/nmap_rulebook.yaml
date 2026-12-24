@@ -1,0 +1,194 @@
+# Authoritative 17-Rule Nmap Vulnerability Rulebook
+# Project mode: 100% Nmap-only agent-less vulnerability detection (zero WinRM).
+# Includes all 10 port-exposure rules + all 7 system/network security rules converted
+# to Nmap TCP port/service surface checks (data_source: nmap, enabled: true).
+
+rules:
+  # --- 10 Single-Port Nmap Exposure Rules (port_rules.py) ---
+  - rule_id: EXP-TELNET-23
+    title: "Unencrypted Telnet Remote Shell Exposed (TCP 23)"
+    default_severity: Critical
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Network Hardening: Disable legacy plaintext remote shell services (TCP/23)"
+    description: "Telnet transmits credentials and session commands in cleartext over TCP/23, allowing credential interception and unauthorized remote shell access."
+    check_description: "Nmap TCP/23 probe: state 'open' -> FAILED (Critical); state 'closed' -> PASSED"
+    remediation: "Stop and disable the Telnet service and block inbound TCP/23 at the host firewall."
+
+  - rule_id: EXP-SMB-445
+    title: "Exposed SMB File-Sharing Service (TCP 445)"
+    default_severity: High
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Windows Network Hardening: Restrict Server Message Block (TCP/445)"
+    description: "Direct network exposure of SMB (TCP/445) exposes Windows file shares and named pipes to brute-force, relay, spoofing, and lateral movement attacks."
+    check_description: "Nmap TCP/445 probe: state 'open' -> FAILED (High); state 'closed' -> PASSED"
+    remediation: "Block inbound TCP/445 at the host firewall unless file sharing is explicitly required."
+
+  - rule_id: EXP-RPC-135
+    title: "Exposed Windows RPC Endpoint Mapper (TCP 135)"
+    default_severity: High
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Windows Network Hardening: Restrict RPC Endpoint Mapper (TCP/135)"
+    description: "TCP/135 exposes the Windows Remote Procedure Call (MSRPC) endpoint mapper, allowing remote enumeration of DCOM/MMC management interfaces and RCE vectors."
+    check_description: "Nmap TCP/135 probe: state 'open' -> FAILED (High); state 'closed' -> PASSED"
+    remediation: "Restrict inbound TCP/135 at the host firewall to trusted management hosts only."
+
+  - rule_id: RDP-001
+    title: "Exposed Remote Desktop Protocol Server (TCP 3389)"
+    default_severity: High
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Windows Remote Desktop Services: Restrict direct TCP/3389 exposure"
+    description: "An open Remote Desktop Protocol (TCP/3389) listener exposes the host to RDP server remote code execution vulnerabilities and credential brute-force attacks."
+    check_description: "Nmap TCP/3389 probe: state 'open' -> FAILED (High); state 'closed' -> PASSED"
+    remediation: "Disable Remote Desktop if unused, or restrict TCP/3389 behind VPN / firewall allowlists."
+
+  - rule_id: EXP-VNC-5900
+    title: "Exposed VNC Remote Desktop Service (TCP 5900)"
+    default_severity: High
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Remote Access Hardening: Restrict third-party VNC listeners (TCP/5900)"
+    description: "VNC remote desktop service on TCP/5900 is reachable from the network, risking password brute-forcing and unencrypted session capture."
+    check_description: "Nmap TCP/5900 probe: state 'open' -> FAILED (High); state 'closed' -> PASSED"
+    remediation: "Stop the VNC service or restrict inbound TCP/5900 to an encrypted VPN/SSH tunnel."
+
+  - rule_id: EXP-MSSQL-1433
+    title: "Exposed Microsoft SQL Server Database Port (TCP 1433)"
+    default_severity: High
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Database Network Hardening: Restrict SQL Server listener (TCP/1433)"
+    description: "Microsoft SQL Server port TCP/1433 is directly reachable over the network, exposing database authentication and administrative surfaces."
+    check_description: "Nmap TCP/1433 probe: state 'open' -> FAILED (High); state 'closed' -> PASSED"
+    remediation: "Bind SQL Server to localhost or restrict inbound TCP/1433 firewall rules to application servers."
+
+  - rule_id: EXP-LDAP-389
+    title: "Unencrypted Plaintext LDAP Directory Port Exposed (TCP 389)"
+    default_severity: Medium
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Directory Services Hardening: Avoid cleartext LDAP exposure (TCP/389)"
+    description: "Plaintext LDAP on TCP/389 allows unencrypted directory queries and potential credential/content spoofing."
+    check_description: "Nmap TCP/389 probe: state 'open' -> FAILED (Medium); state 'closed' -> PASSED"
+    remediation: "Close inbound TCP/389 on non-domain-controller hosts and enforce LDAPS (TCP/636)."
+
+  - rule_id: EXP-NETBIOS-139
+    title: "Exposed Legacy NetBIOS Session Service (TCP 139)"
+    default_severity: Medium
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Windows Legacy Protocol Hardening: Disable NetBIOS over TCP/IP (TCP/139)"
+    description: "Legacy NetBIOS Session Service (TCP/139) exposes system naming, session enumeration, and legacy Windows file-sharing attack surfaces."
+    check_description: "Nmap TCP/139 probe: state 'open' -> FAILED (Medium); state 'closed' -> PASSED"
+    remediation: "Disable NetBIOS over TCP/IP in adapter WINS settings and block inbound TCP/139."
+
+  - rule_id: EXP-FTP-21
+    title: "Unencrypted FTP File Transfer Port Exposed (TCP 21)"
+    default_severity: Medium
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "File Transfer Hardening: Replace plaintext FTP (TCP/21) with SFTP/FTPS"
+    description: "Plaintext FTP on TCP/21 transmits usernames, passwords, and transferred files without encryption."
+    check_description: "Nmap TCP/21 probe: state 'open' -> FAILED (Medium); state 'closed' -> PASSED"
+    remediation: "Disable the FTP server service and migrate file transfers to SFTP or FTPS."
+
+  - rule_id: EXP-WINRM-5985
+    title: "Unencrypted HTTP Remote Management Port Exposed (TCP 5985)"
+    default_severity: Low
+    enabled: true
+    rule_source: nmap_exposure
+    data_source: nmap
+    cis_reference: "Remote Management Hardening: Restrict HTTP WS-Man port (TCP/5985)"
+    description: "HTTP remote management listener on TCP/5985 is reachable over the network instead of restricted HTTPS (5986)."
+    check_description: "Nmap TCP/5985 probe: state 'open' -> FAILED (Low); state 'closed' -> PASSED"
+    remediation: "Disable the HTTP listener on TCP/5985 or restrict inbound access to management IPs."
+
+  # --- 7 Windows Security Rules Evaluated via Nmap Port/Service Surface ---
+  - rule_id: FW-001
+    title: "Permissive Host Firewall Exposing Multiple Internal Ports (TCP 135/445+)"
+    default_severity: High
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 9.1.1 Restrict inbound Windows Firewall ports"
+    description: "Nmap detected 2 or more internal Windows service ports (135, 139, 389, 445, 3389, 5985, 5986) simultaneously open, indicating permissive inbound host firewall filtering."
+    check_description: "Nmap multi-port firewall surface check: >=2 internal Windows ports open -> FAILED (High); <2 open -> PASSED"
+    remediation: "Enable Windows Defender Firewall across Domain, Private, and Public profiles and block unsolicited inbound ports."
+
+  - rule_id: SMB-001
+    title: "Multi-Service SMB Attack Surface Exposed Without Isolation (TCP 445)"
+    default_severity: High
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 2.3.11 SMB Server Network Surface Hardening"
+    description: "SMB port TCP/445 is open alongside additional directory, web, or legacy NetBIOS services (139/389/443/636), expanding SMB relay and protocol downgrade risk."
+    check_description: "Nmap SMB surface check (TCP/445 + TCP/139,389,443,636): TCP/445 open with companion services -> FAILED (High)"
+    remediation: "Isolate SMB file services, disable legacy SMBv1, and block TCP/445 from general network segments."
+
+  - rule_id: UAC-001
+    title: "Remote Administrative RPC & Management Elevation Surface Exposed (TCP 135 + 5985/5986)"
+    default_severity: High
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 2.3.17 Remote Administrative Token Filtering"
+    description: "Both Windows RPC (TCP/135) and Remote Management (TCP/5985 or TCP/5986) are simultaneously open, exposing remote administrative token elevation vectors."
+    check_description: "Nmap elevation surface check: TCP/135 open AND (TCP/5985 or TCP/5986 open) -> FAILED (High); else -> PASSED"
+    remediation: "Enforce LocalAccountTokenFilterPolicy=0 (UAC remote restrictions) and close external access to TCP/5985-5986."
+
+  - rule_id: PWD-001
+    title: "Network Authentication Services Exposed to Password Spraying (TCP 88/389)"
+    default_severity: Medium
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 1.1 Authentication Endpoint Hardening"
+    description: "Kerberos (TCP/88) or LDAP (TCP/389) authentication ports are open to network probing, enabling remote username enumeration and password-spraying attacks."
+    check_description: "Nmap auth ports probe (TCP/88, TCP/389): either open -> FAILED (Medium); both closed -> PASSED"
+    remediation: "Restrict network access to Kerberos/LDAP authentication ports (TCP/88, TCP/389) and enforce strong >=14 character password policies."
+
+  - rule_id: LOCK-001
+    title: "Remote Login Listeners Exposed to Brute-Force Guessing (TCP 3389/5985/5986)"
+    default_severity: Medium
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 1.2 Account Lockout & Remote Login Protection"
+    description: "Interactive or remote management login ports (TCP/3389, TCP/5985, or TCP/5986) are open on the network, exposing accounts to automated brute-force login attempts."
+    check_description: "Nmap login ports probe (TCP/3389, TCP/5985, TCP/5986): any open -> FAILED (Medium); all closed -> PASSED"
+    remediation: "Restrict remote login listeners at the firewall and enforce an account lockout threshold (<=5 invalid attempts)."
+
+  - rule_id: UPD-001
+    title: "Exposed SSL/HTTPS Services Requiring Security Update Verification (TCP 443/636)"
+    default_severity: Medium
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: Patch & Exposed TLS Service Management"
+    description: "Network-facing HTTPS (TCP/443) or LDAPS (TCP/636) listeners are open and reachable, requiring continuous Windows Update patch compliance against remote exploits."
+    check_description: "Nmap TLS service probe (TCP/443, TCP/636): either open -> FAILED (Medium); both closed -> PASSED"
+    remediation: "Disable unnecessary HTTPS/LDAPS listeners or ensure Windows Update patches are current on exposed TLS services."
+
+  - rule_id: ACC-001
+    title: "Anonymous / Guest Session Enumeration Surface Exposed (TCP 139)"
+    default_severity: Low
+    enabled: true
+    rule_source: project
+    data_source: nmap
+    cis_reference: "CIS Windows Benchmark: 2.3.1 Disable Anonymous/Guest Session Access"
+    description: "NetBIOS session port TCP/139 is open, permitting unauthenticated null/guest session enumeration of Windows shares and local user accounts."
+    check_description: "Nmap TCP/139 guest enumeration probe: state 'open' -> FAILED (Low); state 'closed' -> PASSED"
+    remediation: "Block TCP/139 at the firewall, disable the built-in Guest account, and restrict anonymous SAM/share enumeration."

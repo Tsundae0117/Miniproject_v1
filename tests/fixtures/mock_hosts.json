@@ -1,0 +1,169 @@
+[
+ {
+  "ip": "192.168.56.10",
+  "alive": true,
+  "alive_reason": "mock",
+  "ptr": "WS-CLEAN-01",
+  "ports": [
+   {
+    "port": 135,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "msrpc"
+   },
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "microsoft-ds"
+   },
+   {
+    "port": 5985,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "wsman"
+   },
+   {
+    "port": 3389,
+    "protocol": "tcp",
+    "state": "closed",
+    "service_name": "ms-wbt-server"
+   }
+  ]
+ },
+ {
+  "ip": "192.168.56.11",
+  "alive": true,
+  "alive_reason": "mock",
+  "ptr": "WS-FW-OFF-01",
+  "ports": [
+   {
+    "port": 135,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "msrpc"
+   },
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "microsoft-ds"
+   },
+   {
+    "port": 5985,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "wsman"
+   },
+   {
+    "port": 3389,
+    "protocol": "tcp",
+    "state": "closed",
+    "service_name": "ms-wbt-server"
+   }
+  ]
+ },
+ {
+  "ip": "192.168.56.12",
+  "alive": true,
+  "alive_reason": "mock",
+  "ptr": "SRV-SMB1-01",
+  "ports": [
+   {
+    "port": 135,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "msrpc"
+   },
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "microsoft-ds"
+   },
+   {
+    "port": 5985,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "wsman"
+   },
+   {
+    "port": 3389,
+    "protocol": "tcp",
+    "state": "closed",
+    "service_name": "ms-wbt-server"
+   }
+  ]
+ },
+ {
+  "ip": "192.168.56.13",
+  "alive": true,
+  "alive_reason": "mock",
+  "ptr": "WS-RDP-01",
+  "ports": [
+   {
+    "port": 135,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "msrpc"
+   },
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "microsoft-ds"
+   },
+   {
+    "port": 5985,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "wsman"
+   },
+   {
+    "port": 3389,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "ms-wbt-server"
+   }
+  ]
+ },
+ {
+  "ip": "192.168.56.14",
+  "alive": true,
+  "alive_reason": "mock",
+  "ptr": "WS-AUTHFAIL-01",
+  "ports": [
+   {
+    "port": 135,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "msrpc"
+   },
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "microsoft-ds"
+   },
+   {
+    "port": 5985,
+    "protocol": "tcp",
+    "state": "open",
+    "service_name": "wsman"
+   },
+   {
+    "port": 3389,
+    "protocol": "tcp",
+    "state": "closed",
+    "service_name": "ms-wbt-server"
+   }
+  ]
+ },
+ {
+  "ip": "192.168.56.15",
+  "alive": false,
+  "alive_reason": "mock",
+  "ptr": null,
+  "ports": []
+ }
+]

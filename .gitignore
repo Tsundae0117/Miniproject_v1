@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.db-wal
+*.db-shm
+*.db.*-backup-*
+nmap_scan.json
+venv/
+node_modules/
+dist/
+.pytest_cache/
+.env

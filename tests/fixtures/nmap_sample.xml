@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- SYNTHETIC sample written by hand (not a real Nmap run) in the shape nmap_to_json.py reads -->
+<nmaprun scanner="nmap" args="nmap -sT -p 135,445,3389,5985 -oX x.xml 192.168.56.12" start="1790000000" version="7.94">
+<host><status state="up" reason="syn-ack"/><address addr="192.168.56.12" addrtype="ipv4"/>
+<hostnames><hostname name="SRV-SMB1-01" type="PTR"/></hostnames>
+<ports>
+<port protocol="tcp" portid="135"><state state="open" reason="syn-ack"/><service name="msrpc"/></port>
+<port protocol="tcp" portid="445"><state state="open" reason="syn-ack"/><service name="microsoft-ds"/></port>
+<port protocol="tcp" portid="3389"><state state="closed" reason="conn-refused"/><service name="ms-wbt-server"/></port>
+<port protocol="tcp" portid="5985"><state state="open" reason="syn-ack"/><service name="wsman"/></port>
+</ports></host>
+<runstats><finished time="1790000030"/><hosts up="1" down="0" total="1"/></runstats></nmaprun>
